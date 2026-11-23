@@ -48,10 +48,10 @@ constexpr uint32_t transmit{100uz};
 namespace com {
 
 constexpr uint32_t ping{1'000uz};
-constexpr uint32_t reset{4'000uz};
-constexpr uint32_t mdu_ein{4'000uz};
-constexpr uint32_t susiv2{4'000uz};
-constexpr uint32_t decup_ein{4'000uz};
+constexpr uint32_t reset{1'000uz};
+constexpr uint32_t mdu_ein{1'000uz};
+constexpr uint32_t susiv2{4'000uz}; // Longer, since KLUG responds after entry
+constexpr uint32_t decup_ein{1'000uz};
 
 } // namespace com
 
@@ -88,16 +88,16 @@ constexpr uint32_t zsu_crc32_result_exit{2'000uz};
 namespace decup_ein {
 
 constexpr uint32_t zsu_decoder_id{100uz};
-constexpr uint32_t zsu_page_count{2'000uz};
-constexpr uint32_t zsu_security_bytes{2'000uz};
-constexpr uint32_t zsu_blocks{2'000uz};
+constexpr uint32_t zsu_page_count{500uz};
+constexpr uint32_t zsu_security_bytes{500uz};
+constexpr uint32_t zsu_blocks{500uz};
 
-constexpr uint32_t cv_read{2'000uz}; // Per sub-packet
-constexpr uint32_t cv_write{2'000uz};
-constexpr uint32_t decoder_id{2'000uz}; // Per sub-packet
+constexpr uint32_t cv_read{500uz}; // Per sub-packet
+constexpr uint32_t cv_write{500uz};
+constexpr uint32_t decoder_id{500uz}; // Per sub-packet
 
 constexpr uint32_t zpp_flash_erase{200'000uz};
-constexpr uint32_t zpp_flash_write{2'000uz};
+constexpr uint32_t zpp_flash_write{500uz};
 
 } // namespace decup_ein
 
