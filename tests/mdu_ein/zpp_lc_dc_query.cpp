@@ -12,6 +12,8 @@ TEST_F(TestMDU_EIN, zpp_lc_dc_query_payload) {
     EXPECT_CALL(conn, _read_until(_, _, _, _, _));
   }
 
+  zpp.coded = true;
+
   bool r{};
   libulf_mdu_ein_zpp_lc_dc_query(libHandle, zppHandle, &r);
 }
@@ -31,6 +33,7 @@ TEST_F(TestMDU_EIN, zpp_lc_dc_query_result_no_success) {
     .WillByDefault(helper::mdu::receive_nak);
 
   bool r{};
+  zpp.coded = true;
   ASSERT_EQ(libulf_mdu_ein_zpp_lc_dc_query(libHandle, zppHandle, &r),
             LIBULF_OK);
   ASSERT_FALSE(r);
@@ -40,6 +43,7 @@ TEST_F(TestMDU_EIN, zpp_lc_dc_query_write_error) {
   assertTransmitErrorCalls();
 
   bool r{};
+  zpp.coded = true;
   libulf_mdu_ein_zpp_lc_dc_query(libHandle, zppHandle, &r);
 }
 
@@ -47,6 +51,7 @@ TEST_F(TestMDU_EIN, zpp_lc_dc_query_write_error_result) {
   throwTransmitException();
 
   bool r{};
+  zpp.coded = true;
   ASSERT_NE(libulf_mdu_ein_zpp_lc_dc_query(libHandle, zppHandle, &r),
             LIBULF_OK);
 }
@@ -55,6 +60,7 @@ TEST_F(TestMDU_EIN, zpp_lc_dc_query_receive_error) {
   assertReceiveErrorCalls();
 
   bool r{};
+  zpp.coded = true;
   libulf_mdu_ein_zpp_lc_dc_query(libHandle, zppHandle, &r);
 }
 
@@ -62,6 +68,7 @@ TEST_F(TestMDU_EIN, zpp_lc_dc_query_receive_error_result) {
   throwReceiveException();
 
   bool r{};
+  zpp.coded = true;
   ASSERT_NE(libulf_mdu_ein_zpp_lc_dc_query(libHandle, zppHandle, &r),
             LIBULF_OK);
 }
