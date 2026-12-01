@@ -46,7 +46,7 @@ CvRead::CvRead(std::shared_ptr<internal::IConnection> conn, uint16_t cv)
  */
 void CvRead::execute() {
   Base initial_t{_conn,
-                 0u,
+                 internal::config::timeout::decup_ein::cv_read,
                  static_cast<uint8_t>(decup::Command::CvRead),
                  static_cast<uint8_t>(_cv >> 8u),
                  static_cast<uint8_t>(_cv >> 0u)};

@@ -134,7 +134,7 @@ bool DECUP_EIN::zsuPageCount(zsu::Firmware const& firmware) {
 bool DECUP_EIN::zsuSecurityBytes() {
   transmission::decup_ein::SecurityBytes t{_ctx.connection, 100u};
   t.execute();
-  return !t.evaluateBool();
+  return t.evaluateBool();
 }
 
 /**
@@ -220,7 +220,9 @@ bool DECUP_EIN::cvWrite(uint16_t cv, uint8_t value) {
   v.push_back(value); // Value
 
   transmission::decup_ein::Base t{
-    _ctx.connection, std::span<uint8_t const>{v.data(), v.size()}, 100u};
+    _ctx.connection,
+    std::span<uint8_t const>{v.data(), v.size()},
+    internal::config::timeout::decup_ein::cv_write};
   t.execute();
   return t.evaluateBool();
 }

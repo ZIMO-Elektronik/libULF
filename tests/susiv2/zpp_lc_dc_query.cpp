@@ -23,6 +23,7 @@ TEST_F(TestSUSIV2, zpp_lc_dc_query_payload) {
   }
 
   bool r{};
+  zpp.coded = true;
   libulf_susiv2_zpp_lc_dc_query(libHandle, zppHandle, &r);
 }
 
@@ -34,6 +35,7 @@ TEST_F(TestSUSIV2, zpp_lc_dc_query_result_success) {
     .WillByDefault(helper::susiv2::receive_ack);
 
   bool r{};
+  zpp.coded = true;
   ASSERT_EQ(libulf_susiv2_zpp_lc_dc_query(libHandle, zppHandle, &r), LIBULF_OK);
   ASSERT_TRUE(r);
 }
@@ -42,6 +44,7 @@ TEST_F(TestSUSIV2, zpp_lc_dc_query_write_error) {
   assertTransmitErrorCalls<true>();
 
   bool r{};
+  zpp.coded = true;
   libulf_susiv2_zpp_lc_dc_query(libHandle, zppHandle, &r);
 }
 
@@ -49,6 +52,7 @@ TEST_F(TestSUSIV2, zpp_lc_dc_query_write_error_result) {
   throwTransmitException();
 
   bool r{};
+  zpp.coded = true;
   ASSERT_NE(libulf_susiv2_zpp_lc_dc_query(libHandle, zppHandle, &r), LIBULF_OK);
 }
 
@@ -56,6 +60,7 @@ TEST_F(TestSUSIV2, zpp_lc_dc_query_receive_error) {
   assertReceiveErrorCalls<true>();
 
   bool r{};
+  zpp.coded = true;
   libulf_susiv2_zpp_lc_dc_query(libHandle, zppHandle, &r);
 }
 
@@ -63,5 +68,6 @@ TEST_F(TestSUSIV2, zpp_lc_dc_query_receive_error_result) {
   throwReceiveException();
 
   bool r{};
+  zpp.coded = true;
   ASSERT_NE(libulf_susiv2_zpp_lc_dc_query(libHandle, zppHandle, &r), LIBULF_OK);
 }
