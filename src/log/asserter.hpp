@@ -51,7 +51,7 @@ public:
   }
 
   ~Asserter() {
-    Logger::get().log(Level::Critical, _stream.str());
+    Logger::get().log(Level::Critical, "{}", _stream.str());
     std::this_thread::sleep_for(std::chrono::seconds(5));
 
     std::abort();

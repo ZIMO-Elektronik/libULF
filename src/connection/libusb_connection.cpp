@@ -80,6 +80,9 @@ void LibusbConnection::open(uint16_t vid, uint16_t pid) {
       "Attempted to open a new device, but a device exists already"};
     std::unreachable();
   }
+
+  LOG_INFO("Opening device [{:04X}:{:04X}]", vid, pid);
+
   _handle = libusb_open_device_with_vid_pid(nullptr, vid, pid);
   if (!_handle) {
     throw libulf::ulf_error{libulf::Error::usb, "Unable to open device."};
@@ -107,6 +110,9 @@ void LibusbConnection::openFd(int Fd) {
       "Attempted to open a new device, but a device exists already"};
     std::unreachable();
   }
+
+  LOG_INFO("Opening device with File descriptor {}", fd);
+
   if (auto rc{libusb_wrap_sys_device(nullptr, (intptr_t)Fd, &_handle)};
       rc != LIBUSB_SUCCESS) {
     throw libulf::ulf_error{libulf::map(rc), "Unable to open device."};
@@ -127,7 +133,8 @@ void LibusbConnection::openFd(int Fd) {
  * \throws ulf_error   First error occurred
  */
 void LibusbConnection::config() {
-  using std::operator""sv;
+  LOG_DEBUG("Configuring open device");
+
   if (!_handle) {
     throw libulf::ulf_error{
       libulf::Error::usb,
@@ -135,6 +142,7 @@ void LibusbConnection::config() {
     std::unreachable();
   }
 
+  LOG_TRACE("Retrieving device configuration");
   // Populate endpoints
   libusb_config_descriptor* config{};
   auto rc{
@@ -147,31 +155,25 @@ void LibusbConnection::config() {
 
   std::vector<uint8_t> tx_eps, rx_eps;
 
-  /// \todo Redo this section
-  std::cout << "Number of interfaces: "
-            << static_cast<int>(config->bNumInterfaces) << std::endl;
-
+  LOG_TRACE("Found {} interfaces", static_cast<int>(config->bNumInterfaces));
   for (int i = 0; i < config->bNumInterfaces; i++) {
     const struct libusb_interface_descriptor* inter_desc =
       &config->interface[i].altsetting[0];
 
-    std::cout << "Interface " << i + 1
-              << " Number of endpoints: " << inter_desc->bNumEndpoints
-              << std::endl;
+    LOG_TRACE("Found {} endpoints on interface {}",
+              inter_desc->bNumEndpoints,
+              inter_desc->bInterfaceNumber);
 
     for (int k = 0; k < inter_desc->bNumEndpoints; k++) {
       const struct libusb_endpoint_descriptor* ep = &inter_desc->endpoint[k];
 
-      std::cout << "Endpoint type: " << static_cast<int>(ep->bmAttributes)
-                << std::endl;
+      LOG_TRACE(
+        "Endpoint {} is of type {}", ep->bEndpointAddress, ep->bmAttributes);
 
-      // Nur Bulk-Endpunkte beachten
       if ((ep->bmAttributes & 0x03) == LIBUSB_TRANSFER_TYPE_BULK) {
         if ((ep->bEndpointAddress & 0x80) == LIBUSB_ENDPOINT_OUT) {
           tx_eps.push_back(ep->bEndpointAddress);
-          _interface =
-            inter_desc
-              ->bInterfaceNumber; // Interface merken für claim_interface
+          _interface = inter_desc->bInterfaceNumber;
         } else {
           rx_eps.push_back(ep->bEndpointAddress);
         }
@@ -194,8 +196,8 @@ void LibusbConnection::config() {
   _tx_ep = tx_eps.front();
   _rx_ep = rx_eps.front();
 
-  LOG_TRACE("TX-EP address: x{:02x}", _tx_ep);
-  LOG_TRACE("RX-EP address: x{:02x}", _rx_ep);
+  LOG_TRACE("Configured interface: {}", _interface);
+  LOG_TRACE("Configured endpoints: transmit [{}] receive [{}]", _tx_ep, _rx_ep);
 }
 
 /**
@@ -204,6 +206,8 @@ void LibusbConnection::config() {
  * \throws ulf_error   First error occurred
  */
 void LibusbConnection::claim() {
+  LOG_DEBUG("Claiming interface {} on open device", _interface);
+
   using std::operator""sv;
   if (!_handle) {
     throw libulf::ulf_error{
@@ -211,8 +215,6 @@ void LibusbConnection::claim() {
       "Attempted to claim an interface without an open device!"};
     std::unreachable();
   }
-
-  LOG_TRACE("TX_EP - {} RX_EP - {} Interface {}", _tx_ep, _rx_ep, _interface);
 
   auto rc{libusb_kernel_driver_active(_handle, _interface)};
   if (rc == 1) {
@@ -231,11 +233,12 @@ void LibusbConnection::claim() {
 
   rc = libusb_claim_interface(_handle, _interface);
   if (rc != LIBUSB_SUCCESS) {
-    throw libulf::ulf_error{libulf::map(rc), "Unable to claim interface {}."};
+    throw libulf::ulf_error{libulf::map(rc),
+                            "Unable to claim interface {} on open device."};
     std::unreachable();
   }
 
-  LOG_TRACE("Successfully claimed interface {}", _interface);
+  LOG_TRACE("Successfully claimed interface {} on open device", _interface);
 }
 
 /**
@@ -244,6 +247,8 @@ void LibusbConnection::claim() {
  * \throws ulf_error   First error occurred
  */
 void LibusbConnection::release() {
+  LOG_DEBUG("Releasing interface {} on open device", _interface);
+
   using std::operator""sv;
   if (!_handle) {
     throw libulf::ulf_error{
@@ -253,10 +258,13 @@ void LibusbConnection::release() {
   }
 
   auto rc{libusb_release_interface(_handle, _interface)};
+
   if (rc != LIBUSB_SUCCESS) {
     throw libulf::ulf_error{libulf::map(rc), "Unable to release interface."};
     std::unreachable();
   }
+
+  LOG_TRACE("Re-attaching kernel driver");
 
   rc = libusb_attach_kernel_driver(_handle, _interface);
   if (rc != LIBUSB_SUCCESS)
@@ -270,6 +278,8 @@ void LibusbConnection::release() {
  * Kotlin
  */
 void LibusbConnection::close() {
+  LOG_INFO("Closing interface {} on open device", _interface);
+
   release();
 
   if (!_handle) {
@@ -289,6 +299,7 @@ void LibusbConnection::close() {
  * elegant thing here
  */
 void LibusbConnection::flush() {
+  LOG_DEBUG("Flushing Buffers");
   ztl::inplace_vector<uint8_t, 64u> buffer;
   try {
     while (true) read_all(buffer, 1);
@@ -302,6 +313,8 @@ void LibusbConnection::flush() {
  * \param enable Enable if true, otherwise disable
  */
 void LibusbConnection::setRTS(bool enable) {
+  LOG_DEBUG("Set RTS line to {}", enable);
+
   uint8_t s{_ps.dtr << 1u | enable << 0u};
   if (auto const rc{libusb_control_transfer(
         _handle,
@@ -326,6 +339,8 @@ void LibusbConnection::setRTS(bool enable) {
  * \param enable Enable if true, otherwise disable
  */
 void LibusbConnection::setDTR(bool enable) {
+  LOG_DEBUG("Set DTR line to {}", enable);
+
   uint8_t s{enable << 1u | _ps.rts << 0u};
   if (auto const rc{libusb_control_transfer(
         _handle, 0x21u, 0x22u, s, _interface, nullptr, 0u, 0u)};
@@ -347,7 +362,7 @@ void LibusbConnection::setDTR(bool enable) {
  */
 void LibusbConnection::_write(std::span<uint8_t const> payload,
                               uint32_t timeout) {
-  using std::operator""sv;
+  LOG_TRACE("Transmitting {:02x}", payload);
   if (auto rc{
         libusb_bulk_transfer(_handle,
                              _tx_ep,
@@ -376,10 +391,20 @@ void LibusbConnection::_read_until(uint8_t* buffer,
                                    uint8_t terminator,
                                    uint32_t timeout) {
   using std::operator""sv;
+
+  LOG_DEBUG("Receiving until terminator {:02x}, wait time {}",
+            static_cast<int>(terminator),
+            timeout);
+
   if (auto rc{libusb_bulk_transfer(
         _handle, _rx_ep, buffer, length, received, timeout)};
       rc != LIBUSB_SUCCESS)
     throw libulf::ulf_error{libulf::map(rc), "Receive Error"};
+
+  LOG_TRACE(
+    "Received {} byte, payload {:02x}",
+    *received,
+    std::span<uint8_t const>(buffer, static_cast<unsigned int>(*received)));
 
 } // namespace internal
 
@@ -398,10 +423,18 @@ void LibusbConnection::_read_all(uint8_t* buffer,
                                  int* received,
                                  uint32_t timeout) {
   using std::operator""sv;
+
+  LOG_DEBUG("Receiving data, wait time {}", static_cast<int>(timeout));
+
   if (auto rc{libusb_bulk_transfer(
         _handle, _rx_ep, buffer, length, received, timeout)};
       rc != LIBUSB_SUCCESS)
     throw libulf::ulf_error{libulf::map(rc), "Receive Error"};
+
+  LOG_TRACE(
+    "Received {} byte, payload {:02x}",
+    *received,
+    std::span<uint8_t const>(buffer, static_cast<unsigned int>(*received)));
 }
 
 } // namespace internal

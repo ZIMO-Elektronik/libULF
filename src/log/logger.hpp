@@ -61,10 +61,16 @@ struct Logger {
   }
 
   void setFunctor(Functor functor) { _functor = std::move(functor); }
-  void setLevel(Level level) { _level = std::move(level); }
+  void setLevel(Level level) { _level = level; }
 
-  void log(Level level, std::string const& message) {
+  template<typename... Args>
+  void log(Level level, std::format_string<Args...> fmt, Args&&... args) {
     if (level < _level) return;
+
+    if constexpr (!config::log::log_to_stdout && !config::log::log_to_stderr)
+      if (!_functor) return;
+
+    std::string message{std::format(fmt, std::forward<Args>(args)...)};
     if constexpr (config::log::log_to_stdout)
       if (level < Level::Warning)
         OUT("[{}] {}", libulf::log::to_string(level), message);
@@ -87,20 +93,20 @@ private:
 } // namespace internal::log
 
 #define LOG_TRACE(fmt, ...)                                                    \
-  ::internal::log::Logger::get().log(::internal::log::Level::Trace,            \
-                                     std::format(fmt, ##__VA_ARGS__))
+  ::internal::log::Logger::get().log(                                          \
+    ::internal::log::Level::Trace, fmt, ##__VA_ARGS__)
 #define LOG_DEBUG(fmt, ...)                                                    \
-  ::internal::log::Logger::get().log(::internal::log::Level::Debug,            \
-                                     std::format(fmt, ##__VA_ARGS__))
+  ::internal::log::Logger::get().log(                                          \
+    ::internal::log::Level::Debug, fmt, ##__VA_ARGS__)
 #define LOG_INFO(fmt, ...)                                                     \
-  ::internal::log::Logger::get().log(::internal::log::Level::Info,             \
-                                     std::format(fmt, ##__VA_ARGS__))
+  ::internal::log::Logger::get().log(                                          \
+    ::internal::log::Level::Info, fmt, ##__VA_ARGS__)
 #define LOG_WARN(fmt, ...)                                                     \
-  ::internal::log::Logger::get().log(::internal::log::Level::Warning,          \
-                                     std::format(fmt, ##__VA_ARGS__))
+  ::internal::log::Logger::get().log(                                          \
+    ::internal::log::Level::Warning, fmt, ##__VA_ARGS__)
 #define LOG_ERROR(fmt, ...)                                                    \
-  ::internal::log::Logger::get().log(::internal::log::Level::Error,            \
-                                     std::format(fmt, ##__VA_ARGS__))
+  ::internal::log::Logger::get().log(                                          \
+    ::internal::log::Level::Error, fmt, ##__VA_ARGS__)
 #define LOG_CRITICAL(fmt, ...)                                                 \
-  ::internal::log::Logger::get().log(::internal::log::Level::Critical,         \
-                                     std::format(fmt, ##__VA_ARGS__))
+  ::internal::log::Logger::get().log(                                          \
+    ::internal::log::Level::Critical, fmt, ##__VA_ARGS__)
