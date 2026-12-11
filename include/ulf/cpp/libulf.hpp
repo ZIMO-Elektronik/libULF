@@ -50,6 +50,7 @@
 #include <utility>
 #include "error.hpp"
 #include "error2string.hpp"
+#include "level.hpp"
 #include "ulf/c/libulf.h"
 #include "ulf_error.hpp"
 
@@ -81,6 +82,31 @@ constexpr T execute(F f, Ts&&... ts) {
 } // namespace
 
 namespace libulf {
+
+namespace log {
+
+struct Logger {
+  using Function = std::function<void(Level, std::string_view)>;
+
+  static inline void functor(Function function) {
+    _function = function;
+    libulf_set_log_callback(function ? (&callback) : nullptr);
+  }
+  static inline void level(Level level) {
+    libulf_set_log_level(static_cast<log_level>(level));
+  }
+
+private:
+  static inline void callback(log_level level, char const* message) {
+    if (_function)
+      std::invoke(
+        _function, static_cast<Level>(level), std::string_view(message));
+  }
+
+  static inline Function _function{};
+};
+
+} // namespace log
 
 namespace mdu {
 

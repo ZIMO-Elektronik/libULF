@@ -45,6 +45,15 @@ typedef struct libulf_instance* libulf_handle;
 typedef struct zpp_instance* zpp_handle;
 typedef struct zsu_instance* zsu_handle;
 
+typedef enum log_level_t {
+  Trace = 0,    ///< Detailed diagnostic, can contain e.g. byte-dumps ...
+  Debug = 1,    ///< Diagnostic e.g. API call trace, paths, ...
+  Info = 2,     ///< "Normal" events
+  Warning = 3,  ///< Unexpected events, e.g. slow speed
+  Error = 4,    ///< Concrete error
+  Critical = 5, ///< Critical error, may result in a crash
+} log_level;
+
 /** ---------------------------------------------------
  *  Bridge
  *  ---------------------------------------------------
@@ -184,6 +193,11 @@ libulf_error libulf_set_dtr(libulf_handle handle, bool enable);
  * \return char const*
  */
 char const* libulf_last_error_string();
+
+void libulf_set_log_callback(void (*callback)(log_level level,
+                                              char const* msg));
+
+void libulf_set_log_level(log_level level);
 
 /** ---------------------------------------------------
  *  Bridge COM

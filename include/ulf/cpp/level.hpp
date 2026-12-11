@@ -18,16 +18,18 @@
  *
  *
  *
- * Log level
+ * Log level definition
  *
- * \file    src/log/level.hpp
+ * \file    include/ulf/cpp/level.hpp
  * \author  Jonas Gahlert
- * \date    04.09.2026
+ * \date    01.12.2026
  */
 
 #pragma once
 
-namespace internal::log {
+#include <string_view>
+
+namespace libulf::log {
 
 /**
  * Log Level
@@ -42,4 +44,17 @@ enum class Level : int {
   Critical = 5, ///< Critical error, may result in a crash
 };
 
-} // namespace internal::log
+[[nodiscard]] constexpr std::string_view to_string(Level level) noexcept {
+  using std::operator""sv;
+  switch (level) {
+    case Level::Trace: return "Trace"sv;
+    case Level::Debug: return "Debug"sv;
+    case Level::Info: return "Info"sv;
+    case Level::Warning: return "Warning"sv;
+    case Level::Error: return "Error"sv;
+    case Level::Critical: return "Critical"sv;
+    default: return "Unknown"sv;
+  }
+}
+
+} // namespace libulf::log

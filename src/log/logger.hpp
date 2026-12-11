@@ -34,7 +34,6 @@
 #include <string_view>
 #include "config.hpp"
 #include "formatter/ranges.hpp"
-#include "level.hpp"
 
 #ifdef ANDROID
 #  include <android/log.h>
@@ -52,7 +51,8 @@
 
 namespace internal::log {
 
-using Functor = std::function<void(Level, std::string const&)>;
+using Level = libulf::log::Level;
+using Functor = std::function<void(Level, std::string_view)>;
 
 struct Logger {
   static Logger& get() {
@@ -66,10 +66,12 @@ struct Logger {
   void log(Level level, std::string const& message) {
     if (level < _level) return;
     if constexpr (config::log::log_to_stdout)
-      if (level < Level::Warning) OUT("[", levelToString(level), "]", message);
+      if (level < Level::Warning)
+        OUT("[{}] {}", libulf::log::to_string(level), message);
 
     if constexpr (config::log::log_to_stderr)
-      if (level >= Level::Warning) ERR("[", levelToString(level), "]", message);
+      if (level >= Level::Warning)
+        ERR("[{}] {}", libulf::log::to_string(level), message);
 
     if (_functor) _functor(level, message);
   }
@@ -78,19 +80,6 @@ private:
   Logger() = default;
 
   Functor _functor{nullptr};
-
-  std::string_view levelToString(Level level) {
-    using std::operator""sv;
-    switch (level) {
-      case Level::Trace: return "TRACE"sv;
-      case Level::Debug: return "DEBUG"sv;
-      case Level::Info: return "INFO"sv;
-      case Level::Warning: return "WARN"sv;
-      case Level::Error: return "ERROR"sv;
-      case Level::Critical: return "CRITICAL"sv;
-      default: return "UNKNOWN"sv;
-    }
-  }
 
   Level _level{::internal::config::log::default_log_level};
 };

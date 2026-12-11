@@ -32,6 +32,7 @@
 #include "bridge/bridge.hpp"
 #include "bridge/bridge_zpp.hpp"
 #include "bridge/bridge_zsu.hpp"
+#include "log/logger.hpp"
 #include "ulf/cpp/ulf_error.hpp"
 
 bridge::Bridge* to_bridge(libulf_handle handle) {
@@ -47,6 +48,8 @@ zsu::File* to_zsu(zsu_handle handle) {
 }
 
 thread_local char const* last_what = nullptr;
+
+static void (*log_callback)(log_level, char const*) = nullptr;
 
 /// Template helper to cover `bool` and `int` results
 template<typename F, typename O>
@@ -171,6 +174,21 @@ libulf_error libulf_set_dtr(libulf_handle handle, bool enable) {
 }
 
 char const* libulf_last_error_string() { return last_what; }
+
+void libulf_set_log_callback(void (*callback)(log_level, char const*)) {
+  log_callback = callback;
+  if (log_callback)
+    internal::log::Logger::get().setFunctor(
+      [](internal::log::Level level, std::string_view msg) {
+        log_callback(static_cast<log_level>(level), msg.data());
+      });
+  else internal::log::Logger::get().setFunctor(nullptr);
+}
+
+void libulf_set_log_level(log_level level) {
+  internal::log::Logger::get().setLevel(
+    static_cast<internal::log::Level>(level));
+}
 
 /** ---------------------------------------------------
  *  Bridge COM

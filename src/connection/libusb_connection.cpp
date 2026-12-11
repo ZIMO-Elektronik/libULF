@@ -107,8 +107,8 @@ void LibusbConnection::openFd(int Fd) {
       "Attempted to open a new device, but a device exists already"};
     std::unreachable();
   }
-  auto rc{libusb_wrap_sys_device(nullptr, (intptr_t)Fd, &_handle)};
-  if (rc != LIBUSB_SUCCESS) {
+  if (auto rc{libusb_wrap_sys_device(nullptr, (intptr_t)Fd, &_handle)};
+      rc != LIBUSB_SUCCESS) {
     throw libulf::ulf_error{libulf::map(rc), "Unable to open device."};
     std::unreachable();
   }
@@ -148,18 +148,30 @@ void LibusbConnection::config() {
   std::vector<uint8_t> tx_eps, rx_eps;
 
   /// \todo Redo this section
+  std::cout << "Number of interfaces: "
+            << static_cast<int>(config->bNumInterfaces) << std::endl;
+
   for (int i = 0; i < config->bNumInterfaces; i++) {
     const struct libusb_interface_descriptor* inter_desc =
       &config->interface[i].altsetting[0];
 
+    std::cout << "Interface " << i + 1
+              << " Number of endpoints: " << inter_desc->bNumEndpoints
+              << std::endl;
+
     for (int k = 0; k < inter_desc->bNumEndpoints; k++) {
       const struct libusb_endpoint_descriptor* ep = &inter_desc->endpoint[k];
+
+      std::cout << "Endpoint type: " << static_cast<int>(ep->bmAttributes)
+                << std::endl;
 
       // Nur Bulk-Endpunkte beachten
       if ((ep->bmAttributes & 0x03) == LIBUSB_TRANSFER_TYPE_BULK) {
         if ((ep->bEndpointAddress & 0x80) == LIBUSB_ENDPOINT_OUT) {
           tx_eps.push_back(ep->bEndpointAddress);
-          _interface = i; // Interface merken für claim_interface
+          _interface =
+            inter_desc
+              ->bInterfaceNumber; // Interface merken für claim_interface
         } else {
           rx_eps.push_back(ep->bEndpointAddress);
         }
@@ -217,8 +229,6 @@ void LibusbConnection::claim() {
     LOG_TRACE("libusb returned {} on driver check", rc);
   }
 
-  libusb_detach_kernel_driver(_handle, _interface);
-
   rc = libusb_claim_interface(_handle, _interface);
   if (rc != LIBUSB_SUCCESS) {
     throw libulf::ulf_error{libulf::map(rc), "Unable to claim interface {}."};
@@ -247,6 +257,10 @@ void LibusbConnection::release() {
     throw libulf::ulf_error{libulf::map(rc), "Unable to release interface."};
     std::unreachable();
   }
+
+  rc = libusb_attach_kernel_driver(_handle, _interface);
+  if (rc != LIBUSB_SUCCESS)
+    LOG_ERROR("Unable to re-attach kernel driver. Code: {}", rc);
 }
 
 /**
